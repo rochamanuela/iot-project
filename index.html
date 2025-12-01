@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor de Qualidade do Ar</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        #card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 300px;
+            box-shadow: 0 0 10px #0002;
+        }
+        .valor {
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Sistema IoT – Monitor de Qualidade do Ar</h2>
+
+<div id="card">
+    <p>Poluentes: <span class="valor" id="poluentes">--</span></p>
+    <p>Ruído: <span class="valor" id="ruido">--</span></p>
+    <p>Status do alerta: <span class="valor" id="status">--</span></p>
+</div>
+
+<script>
+const CHANNEL_ID = "3156940";
+const BACKEND_URL = "http://127.0.0.1:3000";
+
+async function pegarDados() {
+    const resp = await fetch(
+        `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=1`
+    );
+    const data = await resp.json();
+
+    const feed = data.feeds[0];
+    const poluentes = Number(feed.field1);
+    const ruido = Number(feed.field2);
+
+    document.getElementById("poluentes").innerText = poluentes;
+    document.getElementById("ruido").innerText = ruido;
+
+    verificarRegras(poluentes, ruido);
+}
+
+async function verificarRegras(p, r) {
+    let status = 0;
+
+    if (p > 70 || r > 80) {
+        status = 1;
+    }
+
+    document.getElementById("status").innerText =
+        status === 1 ? "ALTA POLUIÇÃO / RUÍDO" : "NORMAL";
+
+    await fetch(`${BACKEND_URL}/alerta?status=${status}`);
+}
+
+setInterval(pegarDados, 5000);
+</script>
+
+</body>
+</html>
